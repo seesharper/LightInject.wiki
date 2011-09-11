@@ -1,8 +1,17 @@
 ### Introduction
 
+LightInject is an ultra lightweight IoC container that supports the most common features expected from a service container.
+
+LightInject is very fast, take a look here for a comparison with other containers.
+
+The examples throughout this document will demonstrate each feature.
+
 ### Installing 
 
-
+```
+PM> Install-Package LightInject
+```
+This will install a single code file (ServiceContainer.cs) into your project.
 
 
 ### Terminology
@@ -79,6 +88,79 @@ The container can also resolve all implementations of a given service type
 var instances = container.GetAllInstances(typeof (IFoo));
 Assert.IsInstanceOfType(instances,typeof(IEnumerable<IFoo>));       
 ```
+
+##Extension Point
+
+The service container has ONE extension point identified by the IFactory interface.
+
+```C#
+    /// <summary>
+    /// Represents a factory class that is capable of returning an object instance.
+    /// </summary>    
+    public interface IFactory
+    {
+        /// <summary>
+        /// Returns an instance of the given type indicated by the <paramref name="serviceRequest"/> 
+        /// </summary>        
+        /// <returns>An object instance corresponding to the <param name="serviceRequest"/></returns>
+        object GetInstance(ServiceRequest serviceRequest);
+
+        /// <summary>
+        /// Determines if this factory can return an instance of the given <paramref name="serviceType"/> and <paramref name="serviceName"/>/>
+        /// </summary>
+        /// <param name="serviceType">The type of the requested service.</param>
+        /// <param name="serviceName">The name of the requested service.</param>
+        /// <returns><b>true</b>, if the instance can be created, otherwise <b>false</b></returns>
+        bool CanGetInstance(Type serviceType, string serviceName);
+    }
+```
+
+The IFactory interface can be used in two scenarios
+
+* Return a service instance that is unknown to the service container.
+
+* Return a service instance that is already known to the service container.
+
+Passed to the **GetInstance** method is an instance of the **ServiceRequest** class.
+
+```C#
+    /// <summary>
+    /// Contains information about a service request passed to an <see cref="IFactory"/> instance.
+    /// </summary>
+    public class ServiceRequest
+    {
+        /// <summary>
+        /// Determines if the service request can be resolved by the underlying container.  
+        /// </summary>
+        public bool CanProceed { get { return Proceed != null; } }
+
+        /// <summary>
+        /// Gets the requested service type.
+        /// </summary>
+        public Type ServiceType { get; internal set; }
+
+        /// <summary>
+        /// Gets the requested service name.
+        /// </summary>
+        public string ServiceName { get; internal set; }
+
+        /// <summary>
+        /// Proceed with resolving the service request.
+        /// </summary>
+        public Func<object> Proceed { get; internal set; }
+    }
+
+```
+
+The **CanProceed** property can be used to check if the underlying container knows how to resolve the service request.
+
+This property will be **false** for unknown services and **true** for known services.
+
+
+### Using a factory for unknown services
+
+
+
 
 ##Dependency injection
 
