@@ -19,12 +19,16 @@ This will install a single code file (ServiceContainer.cs) into your project.
 * Service Type : A type that represents an abstraction of the implementing type or the implementing type itself.
 * Implementing Type : The type that is associated with a service type and optionally a service name
 * Default Service: A service type registered without a service name
-   
+
+### Restrictions
+
+* All service implementations must have ONE and only ONE public constructor
+* Dependency injection is only possible through this ONE public constructor.
+    
 ## Transients
 A new instance of the implementing type is returned for each service request.
 
 ```C#
-var container = new ServiceContainer();
 container.Register(typeof(IService),typeof(Service));
 var instance = container.GetInstance<IService>();
 var anotherInstance = container.GetInstance<IService>();
@@ -35,7 +39,6 @@ Assert.AreNotSame(instance,anotherInstance);
 The same instance of the implementing type is returned for each service request.
 
 ```C#
-var container = CreateContainer();
 container.RegisterAsSingleton(typeof(ISingleton), typeof(Singleton));
 var instance1 = container.GetInstance(typeof(ISingleton));
 var instance2 = container.GetInstance(typeof(ISingleton));
@@ -47,7 +50,6 @@ Assert.AreSame(instance1,instance2);
 The container is capable of creating a closed generic type based on the generic type arguments from the service request.
 
 ```C#
-var container = CreateContainer();
 container.Register(typeof(IService<>), typeof(Service<>));
 var instance = container.GetInstance(typeof(IService<int>));            
 Assert.IsInstanceOfType(instance, typeof(Service<int>));
@@ -58,7 +60,6 @@ Assert.IsInstanceOfType(instance, typeof(Service<int>));
 The container can create a Func\<T> delegate that causes the service to be resolved when the delegate is invoked.
 
 ```C#
-var container = CreateContainer();
 container.Register(typeof(IService), typeof(Service));
 var factory = container.GetInstance(typeof(Func<IService>));
 Assert.IsInstanceOfType(factory, typeof(Func<IService>));
@@ -66,7 +67,6 @@ Assert.IsInstanceOfType(factory, typeof(Func<IService>));
 Another possibility is to manually register the function delegate to be used for the target service.
 
 ```C#
-var container = CreateContainer();
 container.Register<IService>(() => new Service());
 var instance = container.GetInstance(typeof(IService));
 Assert.IsInstanceOfType(instance, typeof(Service));
@@ -74,17 +74,27 @@ Assert.IsInstanceOfType(instance, typeof(Service));
 
 ##Named Services
 
-Multiple implementations of the same service type can be registered using a service name.
+Services can be registered using a service name and multiple implementing types can be registered 
+for the same service type by using a unique name (case insensitive).
 
 ```C#
-var container = CreateContainer();
-container.Register(typeof(IFoo),typeof(Foo));
-container.Register(typeof(IFoo), typeof(Foo2),"Foo2");
+container.Register(typeof(IService),typeof(Service),"SomeService");
+object instance = container.GetInstance<IService>("SomeService");
+Assert.IsInstanceOfType(instance, typeof(Service));
+```
+
+If the service name is unknown, the default instance will be returned.
+
+```C#
+var instance = container.GetInstance<IService>("SomeInvalidServiceName");
+Assert.IsInstanceOfType(instance,typeof(Service)); 
 ```
 
 The container can also resolve all implementations of a given service type 
 
 ```C#
+container.Register(typeof(IFoo),typeof(Foo));
+container.Register(typeof(IFoo), typeof(Foo2),"Foo2");
 var instances = container.GetAllInstances(typeof (IFoo));
 Assert.IsInstanceOfType(instances,typeof(IEnumerable<IFoo>));       
 ```
@@ -164,8 +174,7 @@ This property will be **false** for unknown services and **true** for known serv
 
 ##Dependency injection
 
-The container support only constructor based injection.
+LightInject uses the parameter type and the parameter name to resolve dependencies.
 
-Service implementations must have ONE and only ONE public constructor 
+If a dependency cannot be resolved by its type and name, the default service will be used if available.
 
-If there are more than one implementation of a given dependency, the parameter name is used as the service name when requesting the service from the container.
