@@ -172,10 +172,3 @@ This property will be **false** for unknown services and **true** for known serv
 
 
 
-
-##Dependency injection
-
-LightInject uses the parameter type and the parameter name to resolve dependencies.
-
-If a dependency cannot be resolved by its type and name, the default service will be used if available.
-
