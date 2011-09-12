@@ -17,14 +17,14 @@ This will install a single code file (ServiceContainer.cs) into your project.
 ### Terminology
 
 * Service Type : A type that represents an abstraction of the implementing type or the implementing type itself.
-* Implementing Type : The type that is associated with a service type and optionally a service name
+* Implementing Type : The type that implements the service type.
 * Default Service: A service type registered without a service name
 
 ### Restrictions
 
 * All service implementations must have ONE and only ONE public constructor
 * Dependency injection is only possible through this ONE public constructor.
-* The constructor parameter type and name to resolve dependencies.
+* The constructor parameter type and name is to resolve dependencies.
     
 ## Transients
 A new instance of the implementing type is returned for each service request.
