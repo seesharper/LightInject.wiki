@@ -24,6 +24,7 @@ This will install a single code file (ServiceContainer.cs) into your project.
 
 * All service implementations must have ONE and only ONE public constructor
 * Dependency injection is only possible through this ONE public constructor.
+* The constructor parameter type and name to resolve dependencies.
     
 ## Transients
 A new instance of the implementing type is returned for each service request.
