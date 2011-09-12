@@ -172,8 +172,28 @@ The **CanProceed** property can be used to check if the underlying container kno
 
 This property will be **false** for unknown services and **true** for known services.
 
+```C#
+public class ServiceFactory : IFactory
+{
+    public object GetInstance(ServiceRequest serviceRequest)
+    {
+        if (serviceRequest.CanProceed)
+            //Alternatively return something else like a decorator or a proxy 
+            //based on the instance resolved by the container 
+            return serviceRequest.Proceed();
+        
+        //Manually resolved service 
+        return new Service();
+    }
 
-### Using a factory for unknown services
+    public bool CanGetInstance(Type serviceType, string serviceName)
+    {
+        return typeof (IService) == serviceType;
+    }
+}
+```
+
+**NOTE**: **IFactory** implementations are treated like singleton services and MUST ensure thread safety. 
 
 
 
