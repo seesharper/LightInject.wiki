@@ -104,6 +104,9 @@ Assert.IsInstanceOfType(instances,typeof(IEnumerable<IFoo>));
 
 The service container has ONE extension point identified by the IFactory interface.
 
+**Warning:** 
+Think carefully about implementing this interface as it creates a binary dependency to this service container.
+
 ```C#
     /// <summary>
     /// Represents a factory class that is capable of returning an object instance.
