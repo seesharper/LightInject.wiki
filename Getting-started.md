@@ -4,6 +4,8 @@ LightInject is an ultra lightweight IoC container that supports the most common 
 
 LightInject is very fast, take a look here for a comparison with other containers.
 
+LightInject has a test suite that covers 99% percent of the code.
+
 The examples throughout this document will demonstrate each feature.
 
 ### Installing 
