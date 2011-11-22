@@ -31,7 +31,7 @@ This will install a single code file (ServiceContainer.cs) into your project.
 ## Transients
 A new instance of the implementing type is returned for each service request.
 
-```C#
+```c#
 container.Register(typeof(IService),typeof(Service));
 var instance = container.GetInstance<IService>();
 var anotherInstance = container.GetInstance<IService>();
