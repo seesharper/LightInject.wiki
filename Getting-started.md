@@ -1,133 +1,135 @@
-# Introduction
+# LightInject #
 
-LightInject is an ultra lightweight IoC container that supports the most common features expected from a service container.
+**LightInject** is an ultra lightweight IoC container that supports the most common features expected from a service container.
+
+<div class="nuget-badge" >
+   <p>
+         <code>PM&gt; Install-Package LightInject </code>
+   </p>
+</div>
+
+This will install a single file named "ServiceContainer.cs" into the current project.
 
 ## The Rationale Behind ##
 
-LightInject was created to provide a very simple, super fast and easy-to-learn service container that can be used in small projects as well as part of larger applications.
 
-LightInject is specifically designed not to bleed into the application code and thus creating a dependency to the container everywhere in the application.
+**LightInject** was created to provide a very simple, super fast and easy-to-learn service container that can be used in small projects as well as part of larger applications.
 
-The service container and related types are all marked with the **internal** access modifier and making use of the container outside the containing assembly will actually force the developer to change the modifier from **internal** to **public**
+**LightInject** is specifically designed not to bleed into the application code and thus creating a dependency to the container everywhere in the application.
 
-LightInject is also very well suited for stand alone class libraries that requires a service container without creating a dependency to a third-party assembly. We can keep the container within our class library and still ship the library as a single DLL.
+**LightInject** is also very well suited for stand alone class libraries that requires a service container without creating a dependency to a third-party assembly. We can keep the container within our class library and still ship the library as a single DLL.
 
-LightInject uses Reflection.Emit to dynamically create the code needed to resolve services and dependencies and thus providing performance numbers very close to the new operator.
+**LightInject** uses Reflection.Emit to dynamically create the code needed to resolve services and dependencies and thus providing performance numbers very close to the new operator.
 
-
-### Installing - NuGet ###
-	PM> Install-Package LightInject
-
-This will install a single code file (**ServiceContainer.cs**) into the current project.
-
-### Terminology ###
-
-* **Service Type** :
-	*A type that represents an abstraction of the implementing type.*
-* **Implementing Type** 
-	*A type that implements the service type.*
-* **Default Service** 
-	*A service type registered without a service name*
-* **Composition root** 
-	*A location in the application where services are registered.*   
-
-## About the code ##
+## The code ##
 
 The first thing to notice about the code is that every type that is expected to be **public**, is marked with the **internal** access modifier.
 
-This is done intentionally to prevent the types used by the service container to leak out into the application code and hence creating a dependency to this specific service container.
+This is by design to prevent the service container to leak out into the application code and hence creating a dependency to a spesific service container implementation.
 
-The structure of the code is very functional and great effort has been put into making the codebase as readable and understandable as possible. 
-
-### Thread safety ###
-
-LightInject has been built from the ground up to be 100% thread safe.
+If we need to expose any of the types within **LightInject** to the outside world, we need to use the [InternalVisibleTo](http://msdn.microsoft.com/en-us/library/system.runtime.compilerservices.internalsvisibletoattribute(v=vs.100).aspx) attribute.
 
 
-## Dependency Injection
-
-Lightinject supports the following types of dependency injection.
-
-* Constructor Injection 
-* Property Injection 
+##Service Registration##
 
 
-## Service Registration ##
+### Basic type mapping ###
 
-There are basically two ways of registering services with the service container.
+Create mapping between the service type and the implementing type.  
 
-### Implicit Registration ###
-
-	container.Register(typeof(IFoo),typeof(Foo));
-
-The service type(**IFoo**) is associated with the implementing type(**Foo**) without providing any details about how to create the instance or how to resolve potential dependencies of the **Foo** class.
-
-The container will look for the constructor with the largest number of parameters in the case of a class having multiple constructors.
-Any property that is a read-write property will be considered a dependency of the implementing type.
-
-**Note:** The container will throw an **InvalidOperationException** if it encounters any dependency that can not be resolved.
-
-### Explicit Registration ###
-
-    container.Register<IBar>(c => new Bar());
-    container.Register<IFoo>(c => new FooWithDependency(container.GetInstance<IBar>()));
-
-This allows us to be very specific about hot to resolve the service request as we have provided information about the constructor to use and also how to resolve the dependency.
-
-**Note:** The container will **ONLY** resolve the stated dependencies.
-
-For property injection, we use object initializers:
-
-	container.Register(typeof(IBar), typeof(Bar));
-	container.Register<IFoo>(f => new FooWithProperyDependency { Bar = f.GetInstance<IBar>() });
-    	
-### Combining explicit and implicit registration ###
-
-	container.Register<IBar,Bar>();
-    container.Register<IFoo>(c => new FooWithDependency(container.GetInstance<IBar>()));
-
-This makes it possible to do implicit registration for the simple cases and optionally be more spesific where we want full control of the resolved dependencies.
-
- 
-### Assembly Registration ###
-
-	container.Scan(someAssembly);
-
-This will implicitly register all services found within the target assembly.
-
-**Note:** When registering services from an assembly, all services are registered with the transient lifecycle.
+	container.Register<IFoo,Foo>();
 
 
-### No Registration ###
+#### Named Services ####
 
-When the container is used without any registered services, the container will register services from the assembly that contains the requested service type.
-
-    var container = new ServiceContainer();
-	container.GetInstance<IFoo>();
-
-**Note:** This will only happen the first time the **GetInstance** method is invoked. 
-
-### Multiple services ###
-
-LightInject supports multiple services to be registered under the same service type using named services.
+We can register multiple services under the same servicetype using named services. 
 
 	container.Register<IFoo, Foo>();
-   	container.Register<IFoo, AnotherFoo>("AnotherFoo"); 	
+	container.Register<IFoo, AnotherFoo>("SomeFoo");
 
-Requesting the default service:
+####Values###
 
-	container.GetService<IFoo>();
+	var foo = new Foo();
+	container.Register<IFoo>(foo);
 
-Requesting the named service:
+The value is registered as a constant value .
 
-	container.GetService<IFoo>("AnotherFoo");
+###Dependencies ###
 
-If the container has only one named service registration, we can still resolve the instance by requesting the default service.
+LightInject provides two patterns for registering services which we will refer to as **implicit** and **explicit** service registration.
 
-	container.Register<IFoo, AnotherFoo>("AnotherFoo"); 	
-	container.GetService<IFoo>();
+### Constructor Injection ###
+----
+	public interface IFoo {}
 
-### Composition root ###
+	public interface IBar {}
+
+	public class FooWithDependency : IFoo
+	{
+		public FooWithDependency(IBar bar){}
+ 	}
+
+	public class Bar : IBar {}
+
+
+####Implicit service registration####
+
+	container.Register<IFoo, FooWithDependency>();
+	container.Register<IBar, Bar>();
+
+Registers a service without specifying any information about how to resolve the constructor dependencies of the implementing type.
+	
+####Explicit service registration####
+
+	container.Register<IBar, Bar>();
+	container.Register<IFoo>(factory => new FooWithDependency(factory.GetInstance<IBar>())) 
+
+Registers a service by providing explicit information about how to create the service instance and how to resolve the constructor dependencies.
+
+### Property Injection ###
+----
+	public interface IFoo {}
+
+	public interface IBar {}
+
+	public class FooWithPropertyDependency : IFoo
+	{
+		public IBar Bar { get; set; }
+ 	}
+
+	public class Bar : IBar {}
+	
+####Implicit service registration####
+
+	container.Register<IFoo, FooWithPropertyDependency>();
+	container.Register<IBar, Bar>();
+
+Registers the service without specifying any information about how to resolve the property dependencies. 
+
+####Explicit service registration####
+
+	container.Register<IBar, Bar>();
+	container.Register<IFoo>(factory => new FooWithPropertyDependency() {Bar = factory.GetInstance<IBar>()}) 
+
+Registers a service by providing explicit information about how to create the service instance and how to resolve the property dependencies.
+
+
+### Assembly  ###
+
+---
+	container.RegisterAssembly(typeof(IFoo).Assembly)
+
+Registers all types within an assembly.
+
+	container.RegisterAssembly(typeof(IFoo).Assembly, type => type.NameSpace == "SomeNamespace");
+
+Registers all types within an assembly and uses the given predicate to decide if the current implementing type should be registered with the container. 
+
+	container.RegisterAssembly("SomeAssemblyName*.dll");
+
+Registers services from all assemblies that matches the given search pattern.
+
+#### CompositionRoot ####
 
 When working with modular applications, it might be necessary to allow the modules to register services with the service container. This can be done by implementing the **ICompositionRoot** interface.   
 
@@ -143,271 +145,50 @@ When we register an assembly, the container will first look for implementations 
 
 **Note:** Any other services contained within the target assembly that is not registered in the composition root, will **NOT** be registered.
 
-## Custom Factories ##
+### Recursive dependency detection ###
 
-LightInject provides the **IFactory** interface for implementing custom factories. 
+A recursive dependency graph is when a service depends directly or indirectly on itself.
 
-    /// <summary>
-    /// Represents a factory class that is capable of returning an object instance.
-    /// </summary>    
-    internal interface IFactory
+    public class FooWithRecursiveDependency : IFoo
     {
-        /// <summary>
-        /// Returns an instance of the given type indicated by the <paramref name="serviceRequest"/>. 
-        /// </summary>        
-        /// <param name="serviceRequest">The <see cref="ServiceRequest"/> instance that contains information about the service request.</param>
-        /// <returns>An object instance corresponding to the <paramref name="serviceRequest"/>.</returns>
-        object GetInstance(ServiceRequest serviceRequest);
-
-        /// <summary>
-        /// Determines if this factory can return an instance of the given <paramref name="serviceType"/> and <paramref name="serviceName"/>.
-        /// </summary>
-        /// <param name="serviceType">The type of the requested service.</param>
-        /// <param name="serviceName">The name of the requested service.</param>
-        /// <returns><b>true</b>, if the instance can be created, otherwise <b>false</b>.</returns>
-        bool CanGetInstance(Type serviceType, string serviceName);
-    }
- 
-A custom factory can be used to resolve unknown services as well as decorating existing services.
-
-The following example shows how to create an instance for which we don't have a registration. 
-
-    public class FooFactory : IFactory
-    {
-        public object GetInstance(ServiceRequest serviceRequest)
+        public FooWithRecursiveDependency(IFoo foo)
         {
-            return new Foo();
-        }
-
-        public bool CanGetInstance(Type serviceType, string serviceName)
-        {
-            return typeof(IFoo).IsAssignableFrom(serviceType);
-        }
-	}
-
-We can now retrieve an instance of **Foo** even if we did not register this service with the container.
-
-	var instance = container.GetInstance<IFoo>();	
-	Assert.IsNotNull(instance);
-
-
-We can also use a custom factory to decorate an existing service.
-
-    public class FooDecorator : IFoo
-    {
-        private readonly IFoo foo;
-
-        public FooDecorator(IFoo foo)
-        {
-            this.foo = foo;
-        }
-
-        public IFoo DecoratedInstance
-        {
-            get
-            {
-                return this.foo;
-            }
         }
     }
 
-The **ServiceRequest** class has a **Proceed** method that is used to resolve the service as registered with the container.
+The folling code will throw an **InvalidOperationException** stating that there are existing recursive dependencies. 
 
-The factory implementation now looks like this:
-
-    public class FooFactory : IFactory
-    {
-        public object GetInstance(ServiceRequest serviceRequest)
-        {       
-            return new FooDecorator((IFoo)serviceRequest.Proceed());
-        }
-
-        public bool CanGetInstance(Type serviceType, string serviceName)
-        {
-            return typeof(IFoo).IsAssignableFrom(serviceType);
-        }
-	}	 
-
-Finally we need to register the factory and the related services
-
-    container.Register(typeof(IFactory), typeof(FooFactory));
-    container.Register(typeof(IFoo), typeof(Foo));
-    var instance = container.GetInstance<IFoo>();
-    Assert.IsInstanceOfType(instance, typeof(FooDecorator));
-
-Alternatively, we could use the same factory to return a dynamic proxy object using a third-party proxy library such as Caste DynamicProxy or LinFu DynamicProxy to provide interceptable services.
+	container.Register(typeof(IFoo), typeof(FooWithRecursiveDependency));
+	container.GetInstance<IFoo>()
 
 
-**Note:** Custom factories are treated as singleton services and we have this in mind with regards to multi-threading.  
+## Service Resolution
+
+### Basic Types ###
+
+	public interface IFoo {}:
+	public class Foo {}:
+
+The container resolves the instance based on the requested service type.
+
+	container.Register<IFoo,Foo>();	
+	var instance = container.GetInstance<IFoo>();
+	Assert.IsInstanceOfType(instance, typeof(Foo));
 
 
-## LifeCycle ##
-- - - 
-### Transient ###
 
-A new instance is returned for each service request.
+### Open Generic Types ###
 
-	container.Register(typeof(IFoo),typeof(Foo));
-	var firstinstance = container.GetInstance<IFoo>();
-	var secondInstance = container.GetInstance<IService>();
-	Assert.AreNotSame(firstInstance,secondInstance);
-
-
-### Singleton ###
-
-The same instance is returned for each service request.
-
-	container.Register(typeof(IFoo),typeof(Foo), LifeCycleType.Singleton);
-	var firstinstance = container.GetInstance<IFoo>();
-	var secondInstance = container.GetInstance<IService>();
-	Assert.AreSame(firstInstance,secondInstance);
-
-### Request ###
-
-This life cycle type ensures that the same service instance is injected throughout the dependency graph.
-This can be used when we want to share an instance, but do not want to use a singleton. 
-
-As an example we have these services where we want the same instance of the **ISampleService** dependency to be injected into both the **FooWithSampleServiceDependency** and the **BarWithSampleServiceDependency** class.
-
-    public class FooWithSampleServiceDependency : IFoo
-    {
-        public FooWithSampleServiceDependency(IBar bar, ISampleService sampleService)
-        {
-            SampleService = sampleService;
-			Bar = bar;
-        }	
-        public ISampleService SampleService { get; private set; }
-        public IBar Bar { get; private set; }
-    }
-
-    public class BarWithSampleServiceDependency : IBar
-    {
-        public BarWithSampleServiceDependency(ISampleService sampleService)
-        {
-            SampleService = sampleService;
-        }
-
-        public ISampleService SampleService { get; private set; }
-    }
-
-
-If we was to do this manually we would first have to create an instance of the SampleService class and then pass that instance to both constructors.
-
-    var sampleService = new SampleService();
-    var bar = new BarWithSampleServiceDependency(sampleService);
-    var foo = new FooWithSampleServiceDependency(bar, sampleService);
-
-With LightInject we can register the SampleService with the Request life cycle.
-
-    container.Register<IBar, BarWithSampleServiceDependency>();
-    container.Register<ISampleService, SampleService>(LifeCycleType.Request);
-    container.Register<IFoo, FooWithSampleServiceDependency>();
-    var instance = (FooWithSampleServiceDependency)container.GetInstance<IFoo>();
-    Assert.AreSame(((BarWithSampleServiceDependency)instance.Bar).SampleService, instance.SampleService);
-
-### Custom LifeCycle ###
-
-The following example shows how to implement a custom lifecycle that is scoped by a **Transaction**.
-   
-    public class TransactionScopedFactoryUsingProceed : IFactory
-    {
-        private readonly ConcurrentDictionary<Transaction, IFoo> instances 
-            = new ConcurrentDictionary<Transaction, IFoo>();
-
-        public object GetInstance(ServiceRequest serviceRequest)
-        {
-            if (Transaction.Current != null)
-            {
-                return instances.GetOrAdd(Transaction.Current, 
-                    t => CreateTransactionScopedInstance(t, serviceRequest));
-            }
-            return CreateInstance(serviceRequest);
-        }
-
-        public bool CanGetInstance(Type serviceType, string serviceName)
-        {
-            return serviceType == typeof(IFoo);
-        }
-
-        private IFoo CreateTransactionScopedInstance(Transaction transaction, ServiceRequest serviceRequest)
-        {
-            transaction.TransactionCompleted += OnTransactionCompleted;
-            return CreateInstance(serviceRequest);
-        }
-
-        private IFoo CreateInstance(ServiceRequest serviceRequest)
-        {
-            return (IFoo)serviceRequest.Proceed();
-        }
-
-        private void OnTransactionCompleted(object sender, TransactionEventArgs e)
-        {
-            e.Transaction.TransactionCompleted -= OnTransactionCompleted;
-            IFoo foo;
-            instances.TryRemove(e.Transaction, out foo);
-        }
-    }
-
-As long as we are inside the **TransactionScope**, we will always get the same instance.
-
-        var container = CreateContainer();
-        container.Register(typeof(IFactory), typeof(TransactionScopedFactoryUsingProceed));
-        container.Register(typeof(IFoo), typeof(Foo));
-        using (new TransactionScope())
-        {
-            var firstInstance = container.GetInstance<IFoo>();
-            var secondInstance = container.GetInstance<IFoo>();
-            Assert.AreSame(firstInstance, secondInstance);
-        }  
-
-
-**Note:** This technique can also be used to implement other lifecycles such as per **HttpRequest**.
-
-
-## Open Generic Types ##
-
-Open generic types are generic types where the type parameters has not been specified. The container will create the closed generic type based on the service request.
-
+	public interface IFoo<T> {};
+	public class Foo<T> : IFoo<T> {};
+		
+The container creates the closed generic type based on the service request.
+	 
     container.Register(typeof(IFoo<>), typeof(Foo<>));
     var instance = container.GetInstance(typeof(IFoo<int>));
     Assert.IsInstanceOfType(instance, typeof(Foo<int>));
 
-Generic type parameters can also be used to represent dependencies.
-
-    public class FooWithGenericDependency<T> : IFoo<T>
-    {        
-        public FooWithGenericDependency(T dependency)
-        {
-            Dependency = dependency;
-        }
-
-        public T Dependency { get; private set; }        
-    }
-
-When a service request is made, the container creates the closed generic type and resolves the dependencies.
-
-        container.Register<IBar, Bar>();
-        container.Register(typeof(IFoo<>), typeof(FooWithGenericDependency<>));
-        var instance = (FooWithGenericDependency<IBar>)container.GetInstance<IFoo<IBar>>();
-        Assert.IsInstanceOfType(instance.Dependency, typeof(Bar));
-
-The container will only create a closed generic type if not already present in the container.
-
-This means that we can do a combination of registrering closed generic types and having the container create the type if not found in the container.
-
-	public class FooWithStringTypeParameter : IFoo<string> {}
-
-We can now register both the open and closed generic types.
-
-    container.Register(typeof(IFoo<>), typeof(Foo<>));
-    container.Register(typeof(IFoo<string>), typeof(FooWithStringTypeParameter));
-    var instance = container.GetInstance(typeof(IFoo<string>));
-    Assert.IsInstanceOfType(instance, typeof(FooWithStringTypeParameter));
-
-## Func&lt;T&gt; ##
-
-
-We can resolve named services from within a service instance by passing a **Func&lt;T&gt;** delegate as the dependency. 
+### Func&lt;T&gt; ###
 
     public class FooWithFuncDependency : IFoo
     {
@@ -420,14 +201,12 @@ We can resolve named services from within a service instance by passing a **Func
 
 The container creates a delegate that is capable of resolving the underlying dependency (IBar).
 
-	container.Register(typeof(IBar), typeof(Bar));
-	container.Register(typeof(IFoo), typeof(FooWithFuncDependency));
+	container.Register<IBar, Bar>();
+	container.Register<IFoo, FooWithFuncDependency>();
 	var instance = (FooWithFuncDependency)container.GetInstance<IFoo>();
 	Assert.IsInstanceOfType(instance.GetBar(), typeof(Bar));
 
-## Func&lt;string,T&gt; ##
-
-We can resolve named services from within a service instance by passing a **Func&lt;string,T&gt;** delegate as the dependency. 
+### Func&lt;string,T&gt; ###
 
     public class FooWithNamedFuncDependency : IFoo
     {
@@ -435,52 +214,302 @@ We can resolve named services from within a service instance by passing a **Func
         {
             GetBar = getBar;
         }
-        public Func<string,IBar> GetBar { get; private set; }
+        public Func<string, IBar> GetBar { get; private set; }
     }
 
-The container now creates a delegate that is capable of resolving the underlying named dependency.
+The container creates a delegate that is capable of resolving the underlying named dependency.
 
     var container = CreateContainer();
-    container.Register(typeof(IBar), typeof(Bar), "SomeBar");
-    container.Register(typeof(IFoo), typeof(FooWithNamedFuncDependency));
+    container.Register<IBar, Bar>("SomeBar");
+    container.Register<IFoo, FooWithNamedFuncDependency>();
     var instance = (FooWithNamedFuncDependency)container.GetInstance<IFoo>();
     Assert.IsInstanceOfType(instance.GetBar("SomeBar"), typeof(Bar));
 
 
+### IEnumerable&lt;T&gt; ###
 
-## IEnumerable&lt;T&gt; ##
+	public interface IFoo {};
+	public class Foo : IFoo {};
+	public class AnotherFoo : IFoo {};
 
-If we have multiple services registered under the same service type, we can have all instances resolved as an IEnumerable&lt;T&gt;
+The container resolves all instances as an **IEnumerable&lt;T&gt;**.
 
 	container.Register(typeof(IFoo), typeof(Foo));
 	container.Register(typeof(IFoo), typeof(AnotherFoo), "AnotherFoo");
 	var services = container.GetInstance<IEnumerable<IFoo>>();
 	Assert.AreEqual(2, services.Count());
 
-IEnumerable&lt;T&gt; is also supported as a dependency which means that we can inject a list of services.
+Alternatively using the **GetAllInstances** method.
 
-    public class FooWithEnumerableDependency : IFoo
+	container.Register(typeof(IFoo), typeof(Foo));
+	container.Register(typeof(IFoo), typeof(AnotherFoo), "AnotherFoo");
+	var services = container.GetAllInstance<<IFoo>();
+	Assert.AreEqual(2, services.Count());
+
+
+##IDisposable##
+
+----------
+
+
+The recommened way of dealing with a disposable object is to wrap it in a using block.
+
+	using(IFoo disposableFoo = new DisposableFoo())
+	{
+
+	} <--the instance is disposed here.
+
+The **using** block defines a scope for the instance and the instance is safely disposed when the scope ends.
+
+**Note:** 
+*We might argue that the **using** block invites to [leaky abstractions](http://en.wikipedia.org/wiki/Leaky_abstraction "leaky abstractions") as the abstraction(**IFoo**) is required to "implement" the **IDisposable** interface in order for this code to compile.*
+
+**LightInject** offers the **BeginScope** method that defines a new scope similar to the **using** block. 
+
+
+	using(var scope = container.BeginScope())
+	{
+		IFoo instance = container.GetInstance<IFoo>(); 
+	} //instance is disposed here.
+
+Scopes can also be nested 
+
+	using(var outerScope = container.BeginScope())
+	{
+		IFoo outerInstance = container.GetInstance<IFoo>(); 
+		using(var innerScope = container.BeginScope())
+		{
+			IFoo innerInstance = container.GetInstance<IFoo>(); 
+		} //innerInstance is disposed here.
+	} //outerInstance is disposed here.
+
+
+##Lifetime##
+
+The default behavior in **LightInject** is to treat all objects as transients unless otherwise specified.
+
+	container.Register<IFoo,Foo>();
+	var firstInstance = container.GetInstance<IFoo>();
+	var secondInstance = container.GetInstance<IFoo>();
+	Assert.AreNotSame(firstInstance, secondInstance);
+
+###PerScopeLifetime###
+
+Ensures that only one instance of a given service can exists within a scope.
+The container will call the **Dispose** method on all disposable objects created within the scope.
+
+	container.Register<IFoo,Foo>(new PerScopeLifetime());
+	using(container.BeginScope())
+	{
+		
+		var firstInstance = container.GetInstance<IFoo>();
+		var secondInstance = container.GetInstance<IFoo>();
+		Assert.AreSame(firstInstance, secondInstance);
+	}
+
+**Note:** *An **InvalidOperationException** is thrown if a service registered with the **PerScopeLifetime** is requested outside the scope.*
+
+###PerContainerLifetime###
+
+Ensures that only one instance of a given service can exist within the container.
+The container will call the Dispose method on all disposable objects when the container itself is disposed.
+
+	using(container = new ServiceContainer())
+	{
+		container.Register<IFoo,Foo>(new PerContainerLifetime());	
+		var firstInstance = container.GetInstance<IFoo>();
+		var secondInstance = container.GetInstance<IFoo>();
+		Assert.AreSame(firstInstance, secondInstance);
+	}
+
+###PerRequestLifetime###
+
+A new instance is created for each request and the container calls **Dispose** when the scope ends.
+This lifetime is used when the conrete class implements **IDisposable**.
+
+	container.Register<IFoo,Foo>(new PerRequestLifetime());
+	using(container.BeginScope())
+	{		
+		var firstInstance = container.GetInstance<IFoo>();
+		var secondInstance = container.GetInstance<IFoo>();
+		Assert.AreNotSame(firstInstance, secondInstance);
+	}	
+
+**Note:** *An **InvalidOperationException** is thrown if a service registered with the **PerRequestLifetime** is requested outside the scope.*
+
+
+###Custom lifetime###
+
+A custom lifetime is created by implementing the **ILifetime** interface
+
+    internal interface ILifetime
     {
-        public FooWithEnumerableDependency(IEnumerable<IBar> bars)
-        {
-            Bars = bars;
-        }
-        public IEnumerable<IBar> Bars { get; private set; }
+        object GetInstance(Func<object> instanceFactory, Scope currentScope);        
     }
 
-We can now register multiple implementations of the **IBar** interface and have them injected as an IEnumerable&lt;IBar&gt;	
+The following example shows to create a custom lifetime that ensures only one instance per thread.
 
-    container.Register(typeof(IBar), typeof(Bar));
-    container.Register(typeof(IBar), typeof(AnotherBar), "AnotherBar");
-    container.Register(typeof(IFoo), typeof(FooWithEnumerableDependency));
-    var instance = (FooWithEnumerableDependency)container.GetInstance<IFoo>();
-    Assert.AreEqual(2, instance.Bars.Count());
+	public class PerThreadLifetime : ILifetime
+	{
+		ThreadLocal<object> instances = new ThreadLocal<object>(); 	
+
+		public object GetInstance(Func<object> instanceFactory, Scope currentScope)
+		{
+			if (instances.value == null)
+			{
+				instances.value = instanceFactory();
+			}
+			return instances.value;
+		}
+	}
 	
+That is all it takes to create a custom lifetime, but what about disposable services?
+
+	public class PerThreadLifetime : ILifetime
+	{
+		ThreadLocal<object> instances = new ThreadLocal<object>(); 	
+
+		public object GetInstance(Func<object> instanceFactory, Scope currentScope)
+		{			
+			if (instances.value == null)
+			{				
+				object instance = instanceFactory();				
+				IDisposable disposable = instance as IDisposable;				
+				if (disposable != null)
+				{
+					if (currentScope == null)
+					{
+						throw new InvalidOperationException("Attempt to create an disposable object 
+															without a current scope.")
+					}
+					currentScope.TrackInstance(disposable);
+				}
+
+				instances.value = instance;
+			}
+			return instance.value;
+		}
+	}
+
+
+
+
+
+
+####Important####
+ 		
+A lifetime object controls the lifetime of a single service and can **never** be shared for multiple service registrations.
+
+**Wrong**
+
+	ILifetime lifetime = new PerContainerLifeTime();
+	container.Register<IFoo,Foo>(lifetime);
+	container.Register<IBar,Bar>(lifetime);
+
+**Right**
+
+	container.Register<IFoo,Foo>(new PerContainerLifeTime());
+	container.Register<IBar,Bar>(new PerContainerLifeTime());
+
+A lifetime object is also shared across threads and that is something we must take into consideration when developing new lifetime implementations.
+
+##Decorators##
+
+**LightInject** has native support for the [decorator pattern](http://en.wikipedia.org/wiki/Decorator_pattern).
+
+A decorator is a class that implements the same interface as the type it is decorating and takes the target instance as a constructor argument.
+
+	public class FooDecorator : IFoo
+	{     
+	    public FooDecorator(IFoo foo)
+	    {     
+	    }
+	} 
+	
+
+Decorators are applied using the **Decorate** method.	
+    
+	container.Register<IFoo, Foo>();
+    container.Decorate(typeof(IFoo), typeof(FooDecorator));
+
+    var instance = container.GetInstance<IFoo>();
+
+    Assert.IsInstanceOfType(instance, typeof(FooDecorator));
+
+Decorators can be nested and they are applied in the same sequence as they are registered.
+
+    container.Register<IFoo, Foo>();            
+    container.Decorate(typeof(IFoo), typeof(FooDecorator));
+    container.Decorate(typeof(IFoo), typeof(AnotherFooDecorator));
+
+    var instance = container.GetInstance<IFoo>();
+
+    Assert.IsInstanceOfType(instance, typeof(AnotherFooDecorator));
+
+If we have multiple services implementing the same interface, we can apply the decorator to implementations matching the given predicate.
+    
+    container.Register<IFoo, Foo>();
+    container.Register<IFoo, AnotherFoo>("AnotherFoo");
+    container.Decorate(typeof(IFoo), typeof(FooDecorator), service => service.ServiceName == "AnotherFoo");
+
+    var instance = container.GetInstance<IFoo>();
+    var decoratedInstance = container.GetInstance<IFoo>("AnotherFoo");
+
+    Assert.IsInstanceOfType(instance, typeof(Foo));
+    Assert.IsInstanceOfType(decoratedInstance, typeof(FooDecorator));
+
+Decorators can have their own dependencies in addition to the target instance it is decorating.
+
+    public class FooDecoratorWithDependency : IFoo
+    {        
+        public FooDecoratorWithDependency(IFoo foo, IBar bar)
+        {
+            Foo = foo;
+            Bar = bar;
+        }
+
+        public IFoo Foo { get; private set; }
+
+        public IBar Bar { get; private set; }
+    }
+
+The dependencies of the decorator can be implicitly resolved.
+
+	container.Register<IFoo, Foo>();
+	container.Register<IBar, Bar>();
+	container.Decorate(typeof(IFoo), typeof(FooDecoratorWithDependency));
+	var instance = (FooDecoratorWithDependency)container.GetInstance<IFoo>();
+	Assert.IsInstanceOfType(instance.Foo, typeof(IFoo));
+	Assert.IsInstanceOfType(instance.Bar, typeof(IBar));
+
+
+By using a function factory, we can explicitly specify the depenendecies of the decorator.
+
+    container.Register<IFoo, Foo>();
+    container.Register<IBar, Bar>();
+    container.Decorate<IFoo>((serviceFactory, target) 
+        => new FooDecoratorWithDependency(target, serviceFactory.GetInstance<IBar>()));
+    var instance = (FooDecoratorWithDependency)container.GetInstance<IFoo>();
+    Assert.IsInstanceOfType(instance.Foo, typeof(IFoo));
+    Assert.IsInstanceOfType(instance.Bar, typeof(IBar));
+
+**Note:** *The target instance is available through the function delegate so that we can pass it to the constructor of the decorator.*
+
+
+Decorators can also be applied to open generic types.
+
+    container.Register(typeof(IFoo<>), typeof(Foo<>));
+    container.Decorate(typeof(IFoo<>), typeof(FooDecorator<>));
+
+    var instance = container.GetInstance<IFoo<int>>();
+
+    Assert.IsInstanceOfType(instance, typeof(FooDecorator<int>));
+
 ## Composite pattern ##
 
 The [composite pattern](http://en.wikipedia.org/wiki/Composite_pattern) is a simple pattern that lets a class implement an interface and then delegates invocation of methods to a set other classes implementing the same interface. 
 
-LightInject makes this very simple by letting us inject an IEnumerable&lt;T&gt; of the same interface.
+
 
     public class FooWithEnumerableIFooDependency : IFoo
     {
@@ -501,48 +530,59 @@ While this looks like a recursive dependency, **LightInject** detects this and r
     Assert.IsInstanceOfType(instance.FooList.First(), typeof(Foo));
     Assert.IsInstanceOfType(instance.FooList.Last(), typeof(AnotherFoo));
 
+##Unit testing##
 
-## Exceptions ##
+**LightInject** provides native support for mocking services during unit testing.
 
-**LightInject** does not have any native exception classes and will throw an **InvalidOperationException** if an error occurs.  
+<div class="nuget-badge" >
+   <p>
+         <code>PM&gt; Install-Package LightInject.Mocking </code>
+   </p>
+</div>
 
-LightInject will never fail silently and will throw an **InvalidOperationException** if a service or its dependencies cannot be resolved. 
+**Note:** *Use the [InternalVisibleTo](http://msdn.microsoft.com/en-us/library/system.runtime.compilerservices.internalsvisibletoattribute(v=vs.100).aspx) attribute to give the test project access to the **LightInject** internal types.*
 
-## Recursive dependency detection ##
-
-A recursive dependency graph is when a service depends directly or indirectly on itself.
-
-    public class FooWithRecursiveDependency : IFoo
-    {
-        public FooWithRecursiveDependency(IFoo foo)
-        {
-        }
-    }
-
-The folling code will throw an **InvalidOperationException** stating that there are existing recursive dependencies. 
-
-	container.Register(typeof(IFoo), typeof(FooWithRecursiveDependency));
-	container.GetInstance<IFoo>()
+	public class FooWithDependency : IFoo
+	{
+		public FooWithDependency(IBar bar)
+		{
+		}
+	}
 
 
-## Mocking ##
+The container is configured as usual at the composition root.
 
-It is sometimes useful to be able to mock certain services when doing unit testing.
-While services should follow the [Single Responsibility Principle](http://en.wikipedia.org/wiki/Single_responsibility_principle) and be testable as a separate unit, we often need to test top-level classes and in that process we may need to mock services deep down in the dependency graph. 
+	container.Register<IFoo,FooWithDependency>();
+	container.Register<IBar,Bar>();
 
-We could do the setup manually by creating the mock object and make sure that this object gets passed as a dependency where it is needed. This would also require us to manually create the whole dependency graph which could get cumbersome.
+Now, in our unit test project we would like to write tests against the **IFoo** service, but we would also like to replace the dependency (**Bar**) with a mock instance.
 
-When registering services with the container, the container will overwrite any existing registration if a second registration is made with same semantics such as service type and optionally a service name.
+The following example uses the [Moq](http://code.google.com/p/moq/) library to provide a mock instance for the **IBar** dependency.
 
-This means that we can perform the registration as we normally would do in production and then just mock the services we need.
+	barMock = new Mock<IBar>();
+	container.StartMocking<IBar>(() => barMock.Object);	
 
-    container.Register<IFoo, Foo>();
-    container.Register<IFoo>(new FooMock());
-    var instance = container.GetInstance<IFoo>();
-    Assert.IsInstanceOfType(instance, typeof(FooMock));
+	var foo = (FooWithDependency)container.GetInstance<IFoo>();
 
+	Assert.IsNotInstanceOfType(foo.Bar, typeof(Bar));
+	container.EndMocking<IBar>()
 
+When the **StartMocking** method is called, the container will replace the orginal service registration with a new service registration that uses our mock instance. 
 
+**Note:** *The mock instance uses the same lifetime as the original registration.*
+
+The **StopMocking** method tells the container to replace the mock registration with our original service registration.
+
+	barMock = new Mock<IBar>();
+	container.StartMocking<IBar>(() => barMock.Object);	
+	container.EndMocking<IBar>();
+	
+	var foo = (FooWithDependency)container.GetInstance<IFoo>();
+
+	Assert.IsInstanceOfType(foo.Bar, typeof(Bar));
+	
+
+	
 
 
 
