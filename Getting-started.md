@@ -501,48 +501,47 @@ A custom lifetime is created by implementing the **ILifetime** interface
 
 The following example shows to create a custom lifetime that ensures only one instance per thread.
 
-	public class PerThreadLifetime : ILifetime
-	{
-		ThreadLocal<object> instances = new ThreadLocal<object>(); 	
+    public class PerThreadLifetime : ILifetime
+    {
+        ThreadLocal<object> instances = new ThreadLocal<object>();
 
-		public object GetInstance(Func<object> instanceFactory, Scope currentScope)
-		{
-			if (instances.value == null)
-			{
-				instances.value = instanceFactory();
-			}
-			return instances.value;
-		}
-	}
+        public object GetInstance(Func<object> instanceFactory, Scope currentScope)
+        {
+            if (instances.Value == null)
+            {
+                instances.Value = instanceFactory();
+            }
+            return instances.Value;
+        }
+    }
 	
 That is all it takes to create a custom lifetime, but what about disposable services?
 
-	public class PerThreadLifetime : ILifetime
-	{
-		ThreadLocal<object> instances = new ThreadLocal<object>(); 	
+    public class PerThreadLifetime : ILifetime
+    {
+        ThreadLocal<object> instances = new ThreadLocal<object>();
 
-		public object GetInstance(Func<object> instanceFactory, Scope currentScope)
-		{			
-			if (instances.value == null)
-			{				
-				object instance = instanceFactory();				
-				IDisposable disposable = instance as IDisposable;				
-				if (disposable != null)
-				{
-					if (currentScope == null)
-					{
-						throw new InvalidOperationException("Attempt to create an disposable object 
-															without a current scope.")
-					}
-					currentScope.TrackInstance(disposable);
-				}
+        public object GetInstance(Func<object> instanceFactory, Scope currentScope)
+        {
+            if (instances.Value == null)
+            {
+                object instance = instanceFactory();
+                IDisposable disposable = instance as IDisposable;
+                if (disposable != null)
+                {
+                    if (currentScope == null)
+                    {
+                        throw new InvalidOperationException(
+                            "Attempt to create an disposable object without a current scope.");
+                    }
+                    currentScope.TrackInstance(disposable);
+                }
 
-				instances.value = instance;
-			}
-			return instance.value;
-		}
-	}
-
+                instances.Value = instance;
+            }
+            return instances.Value;
+        }
+    }
 
 
 
