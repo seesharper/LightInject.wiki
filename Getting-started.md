@@ -33,7 +33,7 @@ If we need to expose any of the types within **LightInject** to the outside worl
 
 When installed from [Nuget](http://nuget.org/packages/LightInject/) the [ExcludeFromCodeCoverageAttribute](http://msdn.microsoft.com/query/dev11.query?appId=Dev11IDEF1&l=EN-US&k=k(System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute);k(ExcludeFromCodeCoverage);k(TargetFrameworkMoniker-.NETFramework,Version%3Dv4.5);k(DevLang-csharp)&rd=true) is applied to the classed contained within the "ServiceContainer.cs" file. This is by design so that including the file will not affect the overall code coverage percentage of the project that includes the file. The code has already been tested (100% coverage) and the test suite is available on [GitHub](https://github.com/seesharper/LightInject).
 
-##Service Registration##
+## Service Registration ##
 
 
 ### Basic type mapping ###
@@ -50,20 +50,20 @@ We can register multiple services under the same servicetype using named service
 	container.Register<IFoo, Foo>();
 	container.Register<IFoo, AnotherFoo>("SomeFoo");
 
-####Values###
+#### Values ####
 
 	var foo = new Foo();
 	container.Register<IFoo>(foo);
 
 The value is registered as a constant value .
 
-####Concrete types###
+#### Concrete types ####
 
 **LightInject** allows concrete types to be registered as a service.
 
 	container.Register<Foo>();
 
-####Unknown types###
+#### Unknown types ####
 
 We can register a predicate along with a factory delegate to deal with creating instances of types that 
 are not known by the service container.
@@ -80,7 +80,7 @@ We can also specify the lifetime for unknown types.
 	Assert.AreSame(firstInstance, secondInstance);
 
 
-###Dependencies ###
+### Dependencies ###
 
 LightInject provides two patterns for registering services which we will refer to as **implicit** and **explicit** service registration.
 
@@ -98,14 +98,14 @@ LightInject provides two patterns for registering services which we will refer t
 	public class Bar : IBar {}
 
 
-####Implicit service registration####
+#### Implicit service registration ####
 
 	container.Register<IFoo, FooWithDependency>();
 	container.Register<IBar, Bar>();
 
 Registers a service without specifying any information about how to resolve the constructor dependencies of the implementing type.
 	
-####Explicit service registration####
+#### Explicit service registration ####
 
 	container.Register<IBar, Bar>();
 	container.Register<IFoo>(factory => new FooWithDependency(factory.GetInstance<IBar>())) 
@@ -126,7 +126,7 @@ Registers a service by providing explicit information about how to create the se
 
 	public class Bar : IBar {}
 	
-####Implicit service registration####
+#### Implicit service registration ####
 
 	container.Register<IFoo, FooWithPropertyDependency>();
 	container.Register<IBar, Bar>();
@@ -135,7 +135,7 @@ Registers the service without specifying any information about how to resolve th
 
 **Note:** ***LightInject** implements a loose strategy around property dependencies, meaning that it will **NOT** throw an exception in the case of an unresolved property dependency.*
 
-####Explicit service registration####
+#### Explicit service registration ####
 
 	container.Register<IBar, Bar>();
 	container.Register<IFoo>(factory => new FooWithPropertyDependency() {Bar = factory.GetInstance<IBar>()}) 
@@ -162,7 +162,7 @@ If we want to be explicit about the dependencies injected into the service insta
 
 
 
-### Assembly  ###
+### Assembly ###
 
 ---
 	container.RegisterAssembly(typeof(IFoo).Assembly)
@@ -209,7 +209,7 @@ The following code will throw an **InvalidOperationException** stating that ther
 	container.Register(typeof(IFoo), typeof(FooWithRecursiveDependency));
 	container.GetInstance<IFoo>()
 
-## Annotation  ##
+## Annotation ##
 
 **LightInject** supports annotation of properties and constructor parameters through an extension LightInject. 
 
@@ -292,7 +292,7 @@ The container will inject the service that matches the specified service name.
 
 ## Service Resolution
 
-###GetInstance ###
+### GetInstance ###
 
 The service container will throw an **InvalidOperationException** if the service container is unable to resolve the service or any of its dependencies.
 
@@ -300,7 +300,7 @@ The service container will throw an **InvalidOperationException** if the service
 	ExceptionAssert.Throws<InvalidOperationException>(() => container.GetInstance<IBar>());
 
 
-###TryGetInstance###
+### TryGetInstance ###
 
 The service container will **NOT** throw an exception when resolving an unknown service.
 	
@@ -399,7 +399,7 @@ Alternatively using the **GetAllInstances** method.
 	Assert.AreEqual(2, services.Count());
 
 
-##IDisposable##
+## IDisposable ##
 
 ----------
 
@@ -436,7 +436,7 @@ Scopes can also be nested
 	} //outerInstance is disposed here.
 
 
-##Lifetime##
+## Lifetime ##
 
 The default behavior in **LightInject** is to treat all objects as transients unless otherwise specified.
 
@@ -445,7 +445,7 @@ The default behavior in **LightInject** is to treat all objects as transients un
 	var secondInstance = container.GetInstance<IFoo>();
 	Assert.AreNotSame(firstInstance, secondInstance);
 
-###PerScopeLifetime###
+### PerScopeLifetime ###
 
 Ensures that only one instance of a given service can exists within a scope.
 The container will call the **Dispose** method on all disposable objects created within the scope.
@@ -461,7 +461,7 @@ The container will call the **Dispose** method on all disposable objects created
 
 **Note:** *An **InvalidOperationException** is thrown if a service registered with the **PerScopeLifetime** is requested outside the scope.*
 
-###PerContainerLifetime###
+### PerContainerLifetime ###
 
 Ensures that only one instance of a given service can exist within the container.
 The container will call the Dispose method on all disposable objects when the container itself is disposed.
@@ -474,7 +474,7 @@ The container will call the Dispose method on all disposable objects when the co
 		Assert.AreSame(firstInstance, secondInstance);
 	}
 
-###PerRequestLifetime###
+### PerRequestLifetime ###
 
 A new instance is created for each request and the container calls **Dispose** when the scope ends.
 This lifetime is used when the conrete class implements **IDisposable**.
@@ -490,7 +490,7 @@ This lifetime is used when the conrete class implements **IDisposable**.
 **Note:** *An **InvalidOperationException** is thrown if a service registered with the **PerRequestLifetime** is requested outside the scope.*
 
 
-###Custom lifetime###
+### Custom lifetime ###
 
 A custom lifetime is created by implementing the **ILifetime** interface
 
@@ -547,7 +547,7 @@ That is all it takes to create a custom lifetime, but what about disposable serv
 
 
 
-####Important####
+#### Important ####
  		
 A lifetime object controls the lifetime of a single service and can **never** be shared for multiple service registrations.
 
@@ -681,7 +681,7 @@ While this looks like a recursive dependency, **LightInject** detects this and r
     Assert.IsInstanceOfType(instance.FooList.First(), typeof(Foo));
     Assert.IsInstanceOfType(instance.FooList.Last(), typeof(AnotherFoo));
 
-##Unit testing##
+## Unit testing ##
 
 **LightInject** provides native support for mocking services during unit testing.
 
@@ -733,7 +733,7 @@ The **StopMocking** method tells the container to replace the mock registration 
 	Assert.IsInstanceOfType(foo.Bar, typeof(Bar));
 	
 
-##Common Service Locator ##
+## Common Service Locator ##
 
 **LightInject** provides an implementation of the [Common Service Locator](http://commonservicelocator.codeplex.com/) abstraction to support other frameworks that rely on this library.
 
